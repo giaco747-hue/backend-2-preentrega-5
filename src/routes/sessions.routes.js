@@ -6,6 +6,7 @@ import {
   currentUser,
   logoutUser
 } from '../controllers/sessions.controller.js';
+import { authMiddleware } from '../middlewares/auth.middleware.js';
 
 const router = Router();
 
@@ -38,7 +39,7 @@ router.post('/login', (req, res, next) => {
     }
     if (!user) {
       const statusCode =
-        info?.message === 'Faltan credenciales' ? 400 : info?.statusCode || 401;
+        info?.message === 'Faltan credenciales' ? 400 : (info?.statusCode || 401);
       const message = info?.message || 'Credenciales inválidas';
       return res.status(statusCode).json({ status: 'error', message });
     }
@@ -47,16 +48,8 @@ router.post('/login', (req, res, next) => {
   })(req, res, next);
 });
 
-// Ruta protegida delegando extracción y verificación de JWT en la estrategia 'current'
-router.get('/current', (req, res, next) => {
-  passport.authenticate('current', { session: false }, (err, user) => {
-    if (err || !user) {
-      return res.status(401).json({ status: 'error', message: 'No autenticado' });
-    }
-    req.user = user;
-    return currentUser(req, res, next);
-  })(req, res, next);
-});
+// Ruta protegida con tu authMiddleware (401 si no hay cookie o token inválido)
+router.get('/current', authMiddleware, currentUser);
 
 // Logout directo sin Passport
 router.post('/logout', logoutUser);
